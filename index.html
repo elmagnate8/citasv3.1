@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resaltando Miradas — Agenda 24h</title>
+  <meta name="theme-color" content="#B76E79">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo" id="brandInitial">R</div>
+      <div><h1 id="salonTitle">Resaltando Miradas</h1><span>Agenda 24 Horas • Memoria Segura</span></div>
+    </div>
+    <div class="header-controls">
+      <div class="live-clock" id="liveClock">Cargando...</div>
+      <button type="button" class="btn-secondary" id="soundToggleBtn" onclick="window.toggleSound()">🔔 Sonido: ON</button>
+      <button type="button" class="btn-secondary" onclick="window.testAlarm()">🔊 Probar</button>
+      <button type="button" class="btn-primary" onclick="window.openApptModal()">+ Nueva Cita</button>
+    </div>
+  </header>
+
+  <nav>
+    <button type="button" class="tab-btn active" onclick="window.switchTab('agenda', this)">📅 Agenda 24h</button>
+    <button type="button" class="tab-btn" onclick="window.switchTab('todas', this)">📋 Historial</button>
+    <button type="button" class="tab-btn" onclick="window.switchTab('servicios', this)">✨ Servicios</button>
+    <button type="button" class="tab-btn" onclick="window.switchTab('clientas', this)">👩 Clientas</button>
+    <button type="button" class="tab-btn" onclick="window.switchTab('config', this)">⚙️ Ajustes</button>
+  </nav>
+
+  <div class="container">
+    <main>
+      <section id="tab-agenda" class="card">
+        <div class="card-header"><h2 class="card-title">Agenda Completa (Cada 30 min)</h2><span id="dailySummary" style="font-size:0.84rem;color:var(--muted);font-weight:600;"></span></div>
+        <div class="date-bar">
+          <button type="button" class="btn-secondary btn-sm" onclick="window.changeDay(-1)">◀</button>
+          <input type="date" id="selectedDate" onchange="window.renderAgenda()" />
+          <button type="button" class="btn-secondary btn-sm" onclick="window.changeDay(1)">▶</button>
+          <button type="button" class="btn-primary btn-sm" onclick="window.goToday()">Hoy</button>
+        </div>
+        <div class="timeline" id="timelineContainer"></div>
+      </section>
+
+      <section id="tab-todas" class="card hidden">
+        <div class="card-header">
+          <h2 class="card-title">Citas por Mes / Año</h2>
+          <div style="display:flex;gap:6px;">
+            <input type="month" id="filterMonth" onchange="window.renderAllAppts()" style="padding:5px;border-radius:8px;border:1px solid var(--border);" />
+            <button type="button" class="btn-secondary btn-sm" onclick="document.getElementById('filterMonth').value='';window.renderAllAppts();">Todo</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table><thead><tr><th>Fecha</th><th>Hora</th><th>Clienta</th><th>Servicio</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="allApptsBody"></tbody></table>
+        </div>
+      </section>
+
+      <section id="tab-servicios" class="card hidden">
+        <div class="card-header"><h2 class="card-title">Catálogo de Servicios</h2><button type="button" class="btn-primary btn-sm" onclick="window.addServicePrompt()">+ Servicio</button></div>
+        <table><thead><tr><th>Servicio</th><th>Minutos</th><th>Precio</th><th></th></tr></thead><tbody id="servicesBody"></tbody></table>
+      </section>
+
+      <section id="tab-clientas" class="card hidden">
+        <div class="card-header"><h2 class="card-title">Clientas</h2><input type="text" id="searchClient" placeholder="Buscar..." oninput="window.renderClients()" style="padding:6px 9px;border-radius:8px;border:1px solid var(--border);" /></div>
+        <table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Citas</th><th>Notas</th></tr></thead><tbody id="clientsBody"></tbody></table>
+      </section>
+
+      <section id="tab-config" class="card hidden">
+        <div class="card-header"><h2 class="card-title">Ajustes y Respaldo de Datos</h2></div>
+        <div class="form-group"><label>Nombre de la Estética</label><input type="text" id="cfgName" /></div>
+        <div class="form-row">
+          <div class="form-group"><label>Alarma (min antes)</label><select id="cfgAlarmLead"><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select></div>
+          <div class="form-group"><label>Color Principal</label><input type="color" id="cfgColor" style="height:38px;padding:2px;" /></div>
+        </div>
+        <button type="button" class="btn-primary" onclick="window.saveConfig()">Guardar Ajustes</button>
+
+        <div class="backup-box">
+          <strong style="font-size:0.9rem;">📆 Google Calendar (automático)</strong>
+          <p style="font-size:0.8rem;color:var(--muted);">Cada cita que guardes, edites o canceles se actualiza sola en tu Google Calendar, con alarma. Suena aunque la app esté cerrada o el teléfono bloqueado.</p>
+          <div class="form-group" style="margin:0;"><label>Client ID de Google</label><input type="text" id="cfgGcalId" placeholder="123456-abc.apps.googleusercontent.com" /></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" onclick="window.gcalConnect()">🔗 Conectar</button>
+            <button type="button" class="btn-secondary" onclick="window.gcalSyncAll()">🔄 Sincronizar pendientes</button>
+            <button type="button" class="btn-secondary" onclick="window.gcalDisconnect()">Desconectar</button>
+          </div>
+          <p id="gcalStatus" style="font-size:0.8rem;color:var(--muted);"></p>
+          <details style="font-size:0.82rem;">
+            <summary style="cursor:pointer;font-weight:600;">¿Cómo obtengo el Client ID? (una sola vez)</summary>
+            <ol style="padding-left:18px;margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+              <li>Entra a <b>console.cloud.google.com</b> con tu cuenta de Google y crea un proyecto.</li>
+              <li>Ve a <b>APIs y servicios → Biblioteca</b>, busca <b>Google Calendar API</b> y pulsa <b>Habilitar</b>.</li>
+              <li>En <b>Pantalla de consentimiento OAuth</b> elige <b>Externo</b>, pon tu correo y en <b>Usuarios de prueba</b> agrega tu Gmail.</li>
+              <li>En <b>Credenciales → Crear credenciales → ID de cliente de OAuth</b> elige <b>Aplicación web</b> y en <b>Orígenes autorizados de JavaScript</b> pon tu URL de GitHub Pages (ej. https://tuusuario.github.io).</li>
+              <li>Copia el <b>Client ID</b>, pégalo arriba y toca <b>Conectar</b>.</li>
+            </ol>
+          </details>
+        </div>
+
+        <div class="backup-box">
+          <strong style="font-size:0.9rem;">⏰ Archivo de calendario (.ics)</strong>
+          <p style="font-size:0.8rem;color:var(--muted);">Exporta todas las citas pendientes en un solo archivo para el calendario del teléfono.</p>
+          <div><button type="button" class="btn-primary" onclick="window.exportFutureICS()">📅 Exportar todas las pendientes (.ics)</button></div>
+        </div>
+
+        <div class="backup-box">
+          <strong style="font-size:0.9rem;">🛡️ Copia de Seguridad</strong>
+          <p style="font-size:0.8rem;color:var(--muted);">Descarga un archivo con todas tus citas para restaurarlo cuando quieras.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="window.exportBackup()">💾 Descargar Copia</button>
+            <button type="button" class="btn-secondary" onclick="document.getElementById('importFile').click()">📂 Cargar Copia</button>
+            <input type="file" id="importFile" accept=".json" style="display:none;" onchange="window.importBackup(event)" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside><div class="card"><div class="card-header"><h3 class="card-title">⏰ Próximas de Hoy</h3></div><div id="upcomingContainer"></div></div></aside>
+  </div>
+
+  <div class="modal-backdrop" id="apptModal">
+    <div class="modal">
+      <div class="card-header"><h3 class="card-title" id="modalTitle">Nueva Cita</h3><button type="button" class="btn-secondary btn-sm" onclick="window.closeApptModal()">✕</button></div>
+      <form id="apptForm" onsubmit="window.saveAppt(event)">
+        <input type="hidden" id="apptId" />
+        <div class="form-row">
+          <div class="form-group"><label>Clienta *</label><input type="text" id="clientName" required list="clientDatalist" onchange="window.fillClient()" /><datalist id="clientDatalist"></datalist></div>
+          <div class="form-group"><label>WhatsApp</label><input type="tel" id="clientPhone" placeholder="+58 412 1234567" /></div>
+        </div>
+        <div class="form-group"><label>Servicio *</label><select id="serviceSelect" onchange="window.onServiceChange()" required></select></div>
+        <div class="form-row">
+          <div class="form-group"><label>Fecha *</label><input type="date" id="apptDate" required /></div>
+          <div class="form-group"><label>Hora Inicio *</label><input type="time" id="apptStart" step="1800" required /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Duración (min) *</label><input type="number" id="apptDuration" min="15" step="15" value="60" required /></div>
+          <div class="form-group"><label>Estado</label><select id="apptStatus"><option value="pendiente">Pendiente</option><option value="confirmada">Confirmada</option><option value="completada">Completada</option><option value="cancelada">Cancelada</option></select></div>
+        </div>
+        <div class="form-group"><label>Notas</label><textarea id="apptNotes" rows="2"></textarea></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn-secondary" onclick="window.closeApptModal()">Cancelar</button><button type="submit" class="btn-primary">Guardar Cita</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="alarm-banner" id="alarmBanner">
+    <h4 style="margin-bottom:5px;color:#FBBF24;">🔔 ¡Recordatorio — Resaltando Miradas!</h4>
+    <p id="alarmText" style="font-size:0.88rem;margin-bottom:10px;"></p>
+    <button type="button" class="btn-primary btn-sm" onclick="window.dismissAlarm()">Entendido</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
