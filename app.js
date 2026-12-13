@@ -151,7 +151,7 @@ function gPush(a) {
   state.config.gcalClientId = document.getElementById('cfgGcalId').value.trim();
   if (!state.config.gcalClientId) { alert('Pega primero tu Client ID de Google.'); return; }
   saveState(); gStatus('Abriendo Google…');
-  gToken().then(function() { state.config.gcalOn = true; saveState(); gStatus('✅ Conectado. Las citas que guardes se enviarán solas.'); }).catch(function(e) { gStatus('❌ No se pudo conectar: ' + e.message
+  gToken().then(function() { state.config.gcalOn = true; saveState(); gStatus('✅ Conectado. Las citas que guardes se enviarán solas.'); }).catch(function(e) { gStatus('❌ No se pudo conectar: ' + e.message)
   };
 window.gcalDisconnect = function() { state.config.gcalOn = false; gTok = null; saveState(); gStatus('Desconectado. Las citas ya enviadas siguen en tu calendario.'); };
 window.gcalSyncAll = function() {
