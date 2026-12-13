@@ -146,9 +146,8 @@ function gPush(a) {
   if (a.status === 'cancelada') p = a.gcalId ? gApi('DELETE', '/' + a.gcalId).catch(function(e) { if (e.status !== 404 && e.status !== 410) throw e; }).then(function() { a.gcalId = ''; }) : Promise.resolve();
   else if (a.gcalId) p = gApi('PATCH', '/' + a.gcalId, gBody(a)).catch(function(e) { if (e.status === 404 || e.status === 410) return gApi('POST', '', gBody(a)).then(function(r) { a.gcalId = r.id; }); throw e; });
   else p = gApi('POST', '', gBody(a)).then(function(r) { a.gcalId = r.id; });
-  return p.then(function() { a.gcalDirty = false; saveState(); }).catch(function(e) { a.gcalDirty = true; saveState(); gStatus('⚠️ ' + e.message + ' — usa «Sincronizar pendientes» para reintentar.', true); });
-}
-window.gcalConnect = function() {
+  return p.then(function() { a.gcalDirty = false; saveState(); }).catch(function(e) { a.gcalDirty = true; saveState(); gStatus('⚠️ ' + e.message + ' — usa «Sincronizar pendientes» para reintentar.', true); });}
+  window.gcalConnect = function() {
   state.config.gcalClientId = document.getElementById('cfgGcalId').value.trim();
   if (!state.config.gcalClientId) { alert('Pega primero tu Client ID de Google.'); return; }
   saveState(); gStatus('Abriendo Google…');
